@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SARIB Digital Attendance</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        /* --- 1. GLOBAL STYLES --- */
+        * { box-sizing: border-box; outline: none; }
+
+        body { 
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            color: #333;
+        }
+
+        /* --- 2. MAIN CARD CONTAINER --- */
+        .container { 
+            background: rgba(255, 255, 255, 0.98); 
+            padding: 35px 40px; 
+            border-radius: 16px; 
+            box-shadow: 0 15px 35px rgba(46, 125, 50, 0.1); 
+            width: 100%; 
+            max-width: 500px; 
+            
+            /* Entrance Animation */
+            opacity: 0;
+            transform: translateY(20px);
+            animation: slideUp 0.6s ease-out forwards;
+        }
+
+        /* --- 3. TYPOGRAPHY & LOGO --- */
+        h2 { 
+            text-align: center; 
+            color: #1b5e20; 
+            margin: 10px 0 25px 0; 
+            font-weight: 700;
+        }
+
+        .logo-area {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .logo-area img {
+            width: 150px;
+            height: auto;
+        }
+
+        label { 
+            font-weight: 600; 
+            display: block; 
+            margin-top: 18px; 
+            color: #2e7d32; 
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* --- 4. INPUTS & DROPDOWNS --- */
+        select, input, textarea { 
+            width: 100%; 
+            padding: 10px 12px; 
+            margin-top: 6px; 
+            border: 1px solid #cfd8dc; 
+            border-radius: 8px; 
+            font-size: 0.95rem;
+            background-color: #f8f9fa;
+            transition: all 0.2s ease;
+            
+            /* Custom Dropdown Arrow */
+            appearance: none; 
+            background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%232e7d32%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px top 50%;
+            background-size: 10px auto;
+        }
+
+        input, textarea { background-image: none; }
+
+        select:focus, input:focus, textarea:focus {
+            border-color: #2e7d32;
+            background-color: #fff;
+            box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.1);
+        }
+
+        /* --- 5. BUTTON --- */
+        button { 
+            width: 100%; 
+            background: #2e7d32;
+            color: white; 
+            padding: 14px; 
+            border: none; 
+            border-radius: 8px; 
+            margin-top: 30px; 
+            cursor: pointer; 
+            font-size: 1rem; 
+            font-weight: 600; 
+            transition: transform 0.2s, background 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        button:hover { background: #1b5e20; transform: translateY(-2px); }
+        button:disabled { background: #bdbdbd; transform: none; cursor: not-allowed; }
+
+        /* --- 6. ANIMATIONS & MOBILE --- */
+        #internBox { animation: fadeIn 0.4s ease; }
+        @keyframes slideUp { to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        @media (max-width: 480px) {
+            body { align-items: flex-start; padding: 20px 0; }
+            .container { max-width: 95%; padding: 25px; }
+            select, input, button { padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="logo-area">
+            <img src="logo.png" alt="SARIB Logo">
+        </div>
+        
+        <div style="text-align: center; margin-bottom: 20px;">
+            <div id="clock" style="font-size: 2.5rem; font-weight: bold; color: #333;">00:00:00</div>
+            <div id="date" style="color: #666; font-size: 1rem;">Monday, 1 January 2026</div>
+        </div>
+
+        <h2>SARIB Attendance</h2>
+        
+        <label>Staff Name / Nama Staf</label>
+        <select id="staffSelect" onchange="checkLogic()">
+            <option value="" disabled selected>-- Select Your Name --</option>
+        </select>
+
+        <label>Type / Jenis</label>
+        <select id="typeSelect" onchange="checkLogic()">
+            <option value="Clock In">Clock In (Masuk)</option>
+            <option value="Clock Out">Clock Out (Keluar)</option>
+        </select>
+
+        <label>Location / Lokasi</label>
+        <select id="locationSelect">
+            <option value="In-Office">In-Office / Pejabat</option>
+            <option value="Site Visit">Site Visit / Luar Pejabat</option>
+            <option value="WFH">Work From Home</option>
+        </select>
+
+        <label>Healthy? / Adakah anda sihat?</label>
+        <select id="healthSelect">
+            <option value="Yes">Yes / Ya</option>
+            <option value="No">No / Tidak</option>
+        </select>
+
+        <div id="internBox" style="display: none;">
+            <label>Daily Task Report / Laporan Tugas (Intern Only)</label>
+            <textarea id="task" placeholder="What did you do today?" rows="3"></textarea>
+        </div>
+
+        <div id="earlyOutBox">
+            <label>Remarks / Catatan (If leaving early)</label>
+            <input type="text" id="remarksInput" placeholder="Reason (e.g., Official Duty, Sick Leave)">
+        </div>
+
+        <button onclick="submitAttendance()">Submit Attendance</button>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. CONFIGURATION
+        // ============================================================
+        
+        // YOUR KEYS ARE HERE
+        const SUPABASE_URL = 'https://hkvhnuhrqseagtyphcfe.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhrdmhudWhycXNlYWd0eXBoY2ZlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg4MTg5OTksImV4cCI6MjA4NDM5NDk5OX0.fCZJDInBsaT6u8eEAkS3fuWfM7qh4vfSnCO80Oe3CNM';
+
+        const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // ============================================================
+        // 2. LOAD STAFF LIST
+        // ============================================================
+        async function loadStaff() {
+            const select = document.getElementById('staffSelect');
+            
+            // Fetch ID, Name, AND Position
+            const { data, error } = await db
+                .from('staff_directory')
+                .select('staff_id, full_name, position')
+                .order('full_name', { ascending: true });
+
+            if (error) {
+                console.error("Error loading staff:", error);
+                return;
+            }
+
+            // Clear list but keep the "Select" option
+            select.innerHTML = '<option value="" disabled selected>-- Select Your Name --</option>';
+
+            // Build options
+            data.forEach(person => {
+                const option = document.createElement('option');
+                option.value = person.staff_id;
+                option.text = person.full_name;
+                
+                // Store position in dataset for logic
+                option.dataset.role = (person.position || "staff").toLowerCase(); 
+                
+                select.appendChild(option);
+            });
+        }
+        
+        // Run immediately
+        loadStaff();
+
+        // ============================================================
+        // 3. LOGIC (Intern Task Box)
+        // ============================================================
+        function checkLogic() {
+            const dropdown = document.getElementById("staffSelect");
+            const typeDropdown = document.getElementById("typeSelect");
+            const internBox = document.getElementById("internBox");
+            
+            if (!dropdown || !internBox || !typeDropdown) return;
+
+            // Get Data
+            const selectedOption = dropdown.options[dropdown.selectedIndex];
+            const role = selectedOption.dataset.role; 
+            const type = typeDropdown.value; 
+
+            // Logic: Show IF (Role is Intern) AND (Clocking Out)
+            if (role && role.includes("intern") && type.includes("Out")) {
+                internBox.style.display = "block";
+            } else {
+                internBox.style.display = "none";
+                document.getElementById("task").value = ""; // Clear if hidden
+            }
+        }
+
+        // ============================================================
+        // 4. SUBMIT ATTENDANCE
+        // ============================================================
+        async function submitAttendance() {
+            const btn = document.querySelector("button");
+            
+            // Get Elements
+            const staffEl = document.getElementById('staffSelect');
+            const typeEl = document.getElementById('typeSelect');
+            const locEl = document.getElementById('locationSelect'); 
+            const healthEl = document.getElementById('healthSelect'); 
+            const remarksEl = document.getElementById('remarksInput'); 
+            const taskEl = document.getElementById('task');
+
+            // Validation
+            if (!staffEl.value) { alert("Please select your name!"); return; }
+
+            // Lock Button
+            const originalText = btn.innerText;
+            btn.innerText = "Submitting...";
+            btn.disabled = true;
+
+            // Send to Supabase
+            const { error } = await db.from('attendance_logs').insert([
+                { 
+                    staff_id: staffEl.value, 
+                    type: typeEl.value,
+                    location: locEl.value,
+                    health_status: healthEl.value,
+                    intern_task: taskEl ? taskEl.value : "",
+                    remarks: remarksEl.value
+                }
+            ]);
+
+            // Handle Response
+            if (error) {
+                alert("Error: " + error.message);
+                console.error(error);
+            } else {
+                alert("✅ Submitted Successfully!");
+                // Clear optional fields
+                remarksEl.value = "";
+                if(taskEl) taskEl.value = "";
+            }
+
+            // Unlock Button
+            btn.innerText = originalText;
+            btn.disabled = false;
+        }
+
+        // ============================================================
+        // 5. LIVE CLOCK
+        // ============================================================
+        function updateClock() {
+            const now = new Date();
+            
+            document.getElementById('clock').innerText = now.toLocaleTimeString('en-GB', { 
+                hour: '2-digit', minute: '2-digit', second: '2-digit' 
+            });
+
+            document.getElementById('date').innerText = now.toLocaleDateString('en-GB', { 
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+            });
+        }
+
+        // Start Clock
+        updateClock();
+        setInterval(updateClock, 1000);
+    </script>
+</body>
+</html>

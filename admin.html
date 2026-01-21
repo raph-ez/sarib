@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SARIB Admin Dashboard</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <style>
+        /* --- 1. GLOBAL STYLES --- */
+        * { box-sizing: border-box; outline: none; }
+        body { 
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #f8f9fa;
+            margin: 0; padding: 0;
+            color: #333;
+        }
+
+        /* --- 2. NAVBAR --- */
+        .navbar {
+            background: white;
+            height: 80px;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 5%;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: relative; z-index: 10;
+        }
+        
+        .nav-links { display: flex; gap: 25px; font-size: 0.9rem; font-weight: 600; color: #555; }
+        .nav-item:hover { color: #2e7d32; cursor: pointer; }
+
+        /* --- 3. HERO BANNER --- */
+        .hero-banner {
+            height: 220px; width: 100%; position: relative;
+            background: linear-gradient(105deg, rgba(46, 125, 50, 0.95) 0%, rgba(46, 125, 50, 0.95) 50%, transparent 50.1%),
+                        url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=3000&auto=format&fit=crop'); 
+            background-size: cover; background-position: center;
+            display: flex; align-items: center; padding: 0 5%;
+        }
+
+        .hero-text { color: white; max-width: 50%; z-index: 2; }
+        .hero-text h1 { font-size: 2.2rem; margin: 0; font-weight: 700; }
+        .hero-text p { margin: 10px 0 0; font-size: 1rem; opacity: 0.9; }
+
+        /* --- 4. LAYOUT & CARDS --- */
+        .dashboard-container { 
+            max-width: 1200px; 
+            margin: -40px auto 40px; 
+            padding: 0 20px;
+            position: relative; z-index: 5;
+        }
+
+        .card {
+            background: white; padding: 25px;
+            border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            margin-bottom: 25px; border-top: 4px solid #2e7d32;
+        }
+
+        /* Controls & Inputs */
+        h3 { color: #2e7d32; margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+        .control-panel { display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end; }
+        
+        input { padding: 12px; border: 1px solid #ddd; border-radius: 4px; flex: 1; min-width: 200px; }
+        
+        /* Table Styling */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { text-align: left; padding: 15px; border-bottom: 2px solid #eee; color: #666; font-size: 0.85rem; text-transform: uppercase; }
+        td { padding: 15px; border-bottom: 1px solid #eee; }
+        tr:hover { background: #f9f9f9; }
+
+        /* Status Tags (Green/Red) */
+        .tag { padding: 5px 10px; border-radius: 12px; font-size: 0.8em; font-weight: 600; display: inline-block; }
+        .tag.in { background: #e8f5e9; color: #2e7d32; }
+        .tag.out { background: #ffebee; color: #c62828; }
+
+        /* Buttons */
+        .btn { padding: 12px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; }
+        .btn-primary { background: #2e7d32; color: white; }
+        .btn-download { background: #0277bd; color: white; float: right; }
+        .btn:hover { opacity: 0.9; }
+
+        /* Mobile */
+        @media (max-width: 768px) {
+            .hero-banner { background: #2e7d32; height: 150px; }
+            .control-panel { flex-direction: column; }
+            input { width: 100%; }
+            .nav-links { display: none; }
+            .table-container { overflow-x: auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loginScreen" style="height: 100vh; display: flex; justify-content: center; align-items: center; background: #f0f2f5;">
+        <div style="background: white; padding: 40px; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); text-align: center; width: 300px; border-top: 4px solid #2e7d32;">
+            <img src="logo.png" style="width: 80px; margin-bottom: 20px;">
+            <h2 style="color: #2e7d32; margin-top: 0;">Admin Portal</h2>
+            <input type="password" id="adminPass" placeholder="Enter Password" style="width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px;">
+            <button onclick="checkLogin()" style="width: 100%; padding: 10px; background: #2e7d32; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">Login</button>
+            <p id="errorMsg" style="color: red; display: none; margin-top: 10px;">❌ Wrong Password</p>
+        </div>
+    </div>
+
+    <div id="dashboard" style="display: none;">
+        
+        <nav class="navbar">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <img src="logo.png" style="height: 50px;">
+            </div>
+            <div class="nav-links">
+                <span class="nav-item" onclick="window.scrollTo(0,0)">Dashboard</span>
+                <span class="nav-item">Staff Directory</span>
+                <span class="nav-item">Settings</span>
+                <span class="nav-item" onclick="location.reload()" style="color: #d32f2f;">Logout</span>
+            </div>
+        </nav>
+
+        <div class="hero-banner">
+            <div class="hero-text">
+                <h1>Attendance Management</h1>
+                <p>Welcome, Administrator. Overview of daily logs and staff activities.</p>
+            </div>
+        </div>
+
+        <div class="dashboard-container">
+            
+            <div class="card">
+                <h3>👥 Staff Directory</h3>
+                <div class="control-panel">
+                    <input type="text" id="newStaffId" placeholder="ID (e.g. SARIB-002)">
+                    <input type="text" id="newStaffName" placeholder="Full Name">
+                    <input type="text" id="newStaffPos" placeholder="Position (e.g. Intern)">
+                    <button onclick="addStaff()" class="btn btn-primary">➕ Add Staff</button>
+                </div>
+                
+                <div style="margin-top: 20px;">
+                    <h4 style="margin-bottom: 10px; color: #666; font-size: 0.9rem;">Active Staff:</h4>
+                    <div id="staffList" style="display: flex; flex-wrap: wrap; gap: 10px;"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 15px;">
+                    <h3 style="border: none; margin: 0; padding: 0;">📅 Daily Logs</h3>
+                    <button onclick="downloadExcel()" class="btn btn-download">📥 Export Excel</button>
+                </div>
+                
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Name</th>
+                                <th>Status</th>
+                                <th>Location</th>
+                                <th>Details / Task</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendanceTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. CONFIGURATION
+        // ============================================================
+        const SUPABASE_URL = 'https://hkvhnuhrqseagtyphcfe.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhrdmhudWhycXNlYWd0eXBoY2ZlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg4MTg5OTksImV4cCI6MjA4NDM5NDk5OX0.fCZJDInBsaT6u8eEAkS3fuWfM7qh4vfSnCO80Oe3CNM';
+        
+        const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // ============================================================
+        // 2. LOGIN LOGIC
+        // ============================================================
+        function checkLogin() {
+            const pass = document.getElementById('adminPass').value;
+            
+            if (pass === "admin123") { 
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                
+                // Initialize Data
+                loadStaffList(); 
+                loadLogs();   
+            } else {
+                document.getElementById('errorMsg').style.display = 'block';
+            }
+        }
+
+        // Enter Key Support
+        document.getElementById("adminPass").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") checkLogin();
+        });
+
+        // ============================================================
+        // 3. STAFF MANAGEMENT
+        // ============================================================
+        async function loadStaffList() {
+            const list = document.getElementById('staffList');
+            list.innerHTML = "Loading...";
+
+            const { data, error } = await db.from('staff_directory').select('*');
+
+            if (data) {
+                list.innerHTML = ""; 
+                data.forEach(person => {
+                    const div = document.createElement('div');
+                    div.style = "background: #e8f5e9; padding: 8px 15px; border-radius: 20px; border: 1px solid #c8e6c9; display: flex; align-items: center; gap: 10px; font-size: 0.9rem;";
+                    
+                    div.innerHTML = `
+                        <strong>${person.full_name}</strong> 
+                        <span style="color:#666; font-size:0.85em">(${person.position})</span>
+                        <button onclick="deleteStaff('${person.staff_id}')" style="background: #ef5350; color: white; border: none; width: 20px; height: 20px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; line-height: 1;">✕</button>
+                    `;
+                    list.appendChild(div);
+                });
+            }
+        }
+
+        async function addStaff() {
+            const id = document.getElementById('newStaffId').value.trim();
+            const name = document.getElementById('newStaffName').value.trim();
+            const pos = document.getElementById('newStaffPos').value.trim();
+
+            if (!id || !name || !pos) {
+                alert("⚠️ Please fill in all 3 boxes!");
+                return;
+            }
+
+            const { error } = await db.from('staff_directory').insert([{ staff_id: id, full_name: name, position: pos }]);
+
+            if (error) {
+                alert("❌ Error: " + error.message);
+            } else {
+                alert("✅ Staff Added!");
+                document.getElementById('newStaffId').value = "";
+                document.getElementById('newStaffName').value = "";
+                document.getElementById('newStaffPos').value = "";
+                loadStaffList();
+            }
+        }
+
+        async function deleteStaff(id) {
+            if (confirm("Delete this staff member?")) {
+                await db.from('staff_directory').delete().eq('staff_id', id);
+                loadStaffList();
+            }
+        }
+
+        // ============================================================
+        // 4. LOAD LOGS (Populates Table)
+        // ============================================================
+        async function loadLogs() {
+            const tableBody = document.getElementById('attendanceTableBody');
+            tableBody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Loading...</td></tr>';
+
+            // 1. Fetch Staff (to map ID -> Name)
+            const { data: staffData } = await db.from('staff_directory').select('*');
+            
+            // 2. Fetch Logs
+            const { data: logs, error } = await db
+                .from('attendance_logs')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                console.error("Error:", error);
+                return;
+            }
+
+            tableBody.innerHTML = "";
+
+            logs.forEach(log => {
+                // Find Name
+                const person = staffData ? staffData.find(s => s.staff_id === log.staff_id) : null;
+                const displayName = person ? person.full_name : log.staff_id;
+
+                // Format Time
+                const dateObj = new Date(log.created_at);
+                const timeStr = dateObj.toLocaleTimeString(); 
+                const dateStr = dateObj.toLocaleDateString();
+
+                // Style Logic
+                const statusClass = log.type.includes('In') ? 'in' : 'out';
+                const details = log.intern_task ? `📝 ${log.intern_task}` : (log.remarks || "-");
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>
+                        <strong>${timeStr}</strong><br>
+                        <span style="font-size:0.8em; color:#666">${dateStr}</span>
+                    </td>
+                    <td><strong>${displayName}</strong></td>
+                    <td><span class="tag ${statusClass}">${log.type}</span></td>
+                    <td>${log.location}</td>
+                    <td>${details}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // ============================================================
+        // 5. EXPORT TO CSV
+        // ============================================================
+        function downloadExcel() {
+            let csv = [];
+            let rows = document.querySelectorAll("table tr");
+            
+            for (let i = 0; i < rows.length; i++) {
+                let row = [], cols = rows[i].querySelectorAll("td, th");
+                for (let j = 0; j < cols.length; j++) 
+                    row.push('"' + cols[j].innerText.replace(/\n/g, " ") + '"'); // Clean up newlines
+                csv.push(row.join(","));        
+            }
+
+            let csvFile = new Blob([csv.join("\n")], {type: "text/csv"});
+            let downloadLink = document.createElement("a");
+            downloadLink.download = "SARIB_Attendance_Report.csv";
+            downloadLink.href = window.URL.createObjectURL(csvFile);
+            downloadLink.style.display = "none";
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+        }
+    </script>
+</body>
+</html>
