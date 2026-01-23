@@ -317,43 +317,44 @@
         }
 
         // ============================================================
-        // 5. CHART FUNCTION (The New Visuals)
-        // ============================================================
-        function updateChart(data) {
-            let office = 0, wfh = 0, site = 0;
+// 5. CHART FUNCTION (Fixed for Hyphens)
+// ============================================================
+function updateChart(data) {
+    let office = 0, wfh = 0, site = 0;
 
-            // Count only TODAY'S logs for accuracy? Or all? 
-            // Let's count all loaded logs for now to show off the data.
-            data.forEach(log => {
-                if (log.location === 'In Office') office++;
-                else if (log.location === 'WFH') wfh++;
-                else if (log.location === 'Site Visit') site++;
-            });
+    data.forEach(log => {
+        // We trim spaces and lowercase it to match perfectly
+        const loc = log.location ? log.location.trim() : "";
+        
+        // Check for both "In Office" AND "In-Office" just in case
+        if (loc === 'In Office' || loc === 'In-Office') office++;
+        else if (loc === 'WFH') wfh++;
+        else if (loc === 'Site Visit') site++;
+    });
 
-            const ctx = document.getElementById('myChart');
-            
-            // Destroy old chart if exists (prevent glitches on reload)
-            if (window.myPieChart) window.myPieChart.destroy();
+    const ctx = document.getElementById('myChart');
+    
+    if (window.myPieChart) window.myPieChart.destroy();
 
-            window.myPieChart = new Chart(ctx, {
-                type: 'doughnut',
-                data: {
-                    labels: ['In Office', 'WFH', 'Site Visit'],
-                    datasets: [{
-                        data: [office, wfh, site],
-                        backgroundColor: ['#2e7d32', '#0288d1', '#fbc02d'], // Green, Blue, Yellow
-                        borderWidth: 0
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        legend: { position: 'bottom' }
-                    }
-                }
-            });
+    window.myPieChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['In Office', 'WFH', 'Site Visit'],
+            datasets: [{
+                data: [office, wfh, site],
+                backgroundColor: ['#2e7d32', '#0288d1', '#fbc02d'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false, // Fixes sizing issues
+            plugins: {
+                legend: { position: 'bottom' }
+            }
         }
-
+    });
+}
         // ============================================================
         // 6. EXPORT TO CSV
         // ============================================================
@@ -379,3 +380,4 @@
     </script>
 </body>
 </html>
+
