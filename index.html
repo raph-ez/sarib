@@ -2,15 +2,23 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
     <title>SARIB Digital Attendance</title>
     <link rel="icon" type="image/png" href="logo.png">
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SARIB Clock-In">
+    <meta name="theme-color" content="#2e7d32">
     
+    <link rel="apple-touch-icon" href="logo.png">
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <style>
         /* --- 1. GLOBAL STYLES --- */
-        * { box-sizing: border-box; outline: none; }
+        * { box-sizing: border-box; outline: none; -webkit-tap-highlight-color: transparent; }
 
         body { 
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -21,6 +29,8 @@
             min-height: 100vh; 
             margin: 0; 
             color: #333;
+            /* Fix for iOS bounce effect */
+            overscroll-behavior-y: none;
         }
 
         /* --- 2. MAIN CARD CONTAINER --- */
@@ -69,11 +79,11 @@
         /* --- 4. INPUTS & DROPDOWNS --- */
         select, input, textarea { 
             width: 100%; 
-            padding: 10px 12px; 
+            padding: 12px; 
             margin-top: 6px; 
             border: 1px solid #cfd8dc; 
             border-radius: 8px; 
-            font-size: 0.95rem;
+            font-size: 16px; /* Prevents zoom on iOS */
             background-color: #f8f9fa;
             transition: all 0.2s ease;
             
@@ -107,6 +117,7 @@
             font-weight: 600; 
             transition: transform 0.2s, background 0.2s;
             box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            -webkit-appearance: none; /* iOS Button Fix */
         }
 
         button:hover { background: #1b5e20; transform: translateY(-2px); }
@@ -119,8 +130,8 @@
 
         @media (max-width: 480px) {
             body { align-items: flex-start; padding: 20px 0; }
-            .container { max-width: 95%; padding: 25px; }
-            select, input, button { padding: 12px; }
+            .container { max-width: 95%; padding: 25px; margin-bottom: 50px; }
+            select, input, button { padding: 14px; }
         }
     </style>
 </head>
@@ -180,7 +191,6 @@
         // 1. CONFIGURATION
         // ============================================================
         
-        // YOUR KEYS ARE HERE
         const SUPABASE_URL = 'https://hkvhnuhrqseagtyphcfe.supabase.co';
         const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhrdmhudWhycXNlYWd0eXBoY2ZlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg4MTg5OTksImV4cCI6MjA4NDM5NDk5OX0.fCZJDInBsaT6u8eEAkS3fuWfM7qh4vfSnCO80Oe3CNM';
 
@@ -203,23 +213,17 @@
                 return;
             }
 
-            // Clear list but keep the "Select" option
             select.innerHTML = '<option value="" disabled selected>-- Select Your Name --</option>';
 
-            // Build options
             data.forEach(person => {
                 const option = document.createElement('option');
                 option.value = person.staff_id;
                 option.text = person.full_name;
-                
-                // Store position in dataset for logic
                 option.dataset.role = (person.position || "staff").toLowerCase(); 
-                
                 select.appendChild(option);
             });
         }
         
-        // Run immediately
         loadStaff();
 
         // ============================================================
@@ -232,7 +236,6 @@
             
             if (!dropdown || !internBox || !typeDropdown) return;
 
-            // Get Data
             const selectedOption = dropdown.options[dropdown.selectedIndex];
             const role = selectedOption.dataset.role; 
             const type = typeDropdown.value; 
@@ -242,7 +245,7 @@
                 internBox.style.display = "block";
             } else {
                 internBox.style.display = "none";
-                document.getElementById("task").value = ""; // Clear if hidden
+                document.getElementById("task").value = ""; 
             }
         }
 
@@ -286,7 +289,6 @@
                 console.error(error);
             } else {
                 alert("✅ Submitted Successfully!");
-                // Clear optional fields
                 remarksEl.value = "";
                 if(taskEl) taskEl.value = "";
             }
@@ -311,7 +313,6 @@
             });
         }
 
-        // Start Clock
         updateClock();
         setInterval(updateClock, 1000);
     </script>
