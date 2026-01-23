@@ -101,6 +101,11 @@
             border-color: #2e7d32;
         }
 
+        /* DATE PICKER STYLE */
+        .date-filter {
+            padding: 10px; border: 1px solid #ddd; border-radius: 4px; color: #555; font-family: inherit;
+        }
+
         /* Mobile */
         @media (max-width: 768px) {
             .hero-banner { background: #2e7d32; height: 150px; }
@@ -162,7 +167,7 @@
             </div>
 
             <div class="card">
-                <h3 style="text-align:center;">📊 Today's Attendance Overview</h3>
+                <h3 style="text-align:center;">📊 Attendance Overview</h3>
                 <div style="max-width: 400px; margin: 0 auto;">
                     <canvas id="myChart"></canvas>
                 </div>
@@ -172,7 +177,9 @@
                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 15px;">
                     <h3 style="border: none; margin: 0; padding: 0;">📅 Daily Logs</h3>
                     
-                    <div style="display: flex; gap: 10px;">
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <input type="date" id="dateFilter" class="date-filter" onchange="loadLogs()" title="Filter by Date">
+                        
                         <button onclick="loadLogs()" class="btn-refresh" title="Refresh Data">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M23 4v6h-6"></path>
@@ -180,6 +187,7 @@
                                 <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
                             </svg>
                         </button>
+                        
                         <button onclick="downloadExcel()" class="btn btn-download">📥 Export Excel</button>
                     </div>
                 </div>
@@ -193,7 +201,8 @@
                                 <th>Status</th>
                                 <th>Location</th>
                                 <th>Details / Task</th>
-                                <th>Actions</th> </tr>
+                                <th>Actions</th>
+                            </tr>
                         </thead>
                         <tbody id="attendanceTableBody"></tbody>
                     </table>
@@ -285,21 +294,40 @@
         }
 
         // ============================================================
-        // 4. LOAD LOGS (Populates Table AND Chart)
+        // 4. LOAD LOGS (NOW WITH DATE FILTERING)
         // ============================================================
         async function loadLogs() {
             const tableBody = document.getElementById('attendanceTableBody');
             tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Loading...</td></tr>';
+
+            // Get Date Filter Value
+            const dateFilter = document.getElementById('dateFilter').value; // Returns "YYYY-MM-DD" or ""
 
             const { data: staffData } = await db.from('staff_directory').select('*');
             const { data: logs, error } = await db.from('attendance_logs').select('*').order('created_at', { ascending: false });
 
             if (error) { console.error("Error:", error); return; }
 
-            updateChart(logs);
+            // *** FILTER THE LOGS ***
+            const filteredLogs = logs.filter(log => {
+                if (!dateFilter) return true; // Show all if filter is empty
+                
+                // Convert log time to "YYYY-MM-DD" to match the input
+                const logDate = new Date(log.created_at).toLocaleDateString('en-CA'); // 'en-CA' gives YYYY-MM-DD
+                return logDate === dateFilter;
+            });
+
+            // Update Chart with ONLY the filtered data
+            updateChart(filteredLogs);
+            
             tableBody.innerHTML = "";
 
-            logs.forEach(log => {
+            if (filteredLogs.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px;">No logs found for this date.</td></tr>';
+                return;
+            }
+
+            filteredLogs.forEach(log => {
                 const person = staffData ? staffData.find(s => s.staff_id === log.staff_id) : null;
                 const displayName = person ? person.full_name : log.staff_id;
                 const dateObj = new Date(log.created_at);
@@ -366,7 +394,6 @@
             let rows = document.querySelectorAll("table tr");
             for (let i = 0; i < rows.length; i++) {
                 let row = [], cols = rows[i].querySelectorAll("td, th");
-                // Don't include the last column (Actions/Trash) in the Excel file
                 for (let j = 0; j < cols.length - 1; j++) 
                     row.push('"' + cols[j].innerText.replace(/\n/g, " ") + '"'); 
                 csv.push(row.join(","));        
@@ -381,7 +408,7 @@
         }
 
         // ============================================================
-        // 7. NEW: DELETE LOG FUNCTION
+        // 7. DELETE LOG FUNCTION
         // ============================================================
         async function deleteLog(logId) {
             if (!confirm("⚠️ Are you sure you want to PERMANENTLY delete this log?")) return;
@@ -389,7 +416,7 @@
             const { error } = await db.from('attendance_logs').delete().eq('id', logId);
             
             if (error) alert("❌ Error: " + error.message);
-            else loadLogs(); // Refresh table to show it's gone
+            else loadLogs(); 
         }
     </script>
 </body>
