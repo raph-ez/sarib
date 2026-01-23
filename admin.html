@@ -82,6 +82,25 @@
         .btn-download { background: #0277bd; color: white; float: right; }
         .btn:hover { opacity: 0.9; }
 
+        /* --- REFRESH BUTTON STYLE --- */
+        .btn-refresh {
+            background: white; 
+            border: 1px solid #ddd; 
+            color: #555;
+            width: 42px; height: 42px; 
+            border-radius: 50%; /* Makes it a perfect circle */
+            cursor: pointer; 
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.4s ease; /* Smooth spin animation */
+        }
+
+        .btn-refresh:hover { 
+            background: #f1f8e9; 
+            color: #2e7d32; 
+            transform: rotate(360deg); /* The Spin Effect */
+            border-color: #2e7d32;
+        }
+
         /* Mobile */
         @media (max-width: 768px) {
             .hero-banner { background: #2e7d32; height: 150px; }
@@ -152,7 +171,18 @@
             <div class="card">
                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 15px;">
                     <h3 style="border: none; margin: 0; padding: 0;">📅 Daily Logs</h3>
-                    <button onclick="downloadExcel()" class="btn btn-download">📥 Export Excel</button>
+                    
+                    <div style="display: flex; gap: 10px;">
+                        <button onclick="loadLogs()" class="btn-refresh" title="Refresh Data">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M23 4v6h-6"></path>
+                                <path d="M1 20v-6h6"></path>
+                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                            </svg>
+                        </button>
+
+                        <button onclick="downloadExcel()" class="btn btn-download">📥 Export Excel</button>
+                    </div>
                 </div>
                 
                 <div class="table-container">
@@ -317,44 +347,45 @@
         }
 
         // ============================================================
-// 5. CHART FUNCTION (Fixed for Hyphens)
-// ============================================================
-function updateChart(data) {
-    let office = 0, wfh = 0, site = 0;
+        // 5. CHART FUNCTION (Fixed for Hyphens)
+        // ============================================================
+        function updateChart(data) {
+            let office = 0, wfh = 0, site = 0;
 
-    data.forEach(log => {
-        // We trim spaces and lowercase it to match perfectly
-        const loc = log.location ? log.location.trim() : "";
-        
-        // Check for both "In Office" AND "In-Office" just in case
-        if (loc === 'In Office' || loc === 'In-Office') office++;
-        else if (loc === 'WFH') wfh++;
-        else if (loc === 'Site Visit') site++;
-    });
+            data.forEach(log => {
+                // We trim spaces and lowercase it to match perfectly
+                const loc = log.location ? log.location.trim() : "";
+                
+                // Check for both "In Office" AND "In-Office" just in case
+                if (loc === 'In Office' || loc === 'In-Office') office++;
+                else if (loc === 'WFH') wfh++;
+                else if (loc === 'Site Visit') site++;
+            });
 
-    const ctx = document.getElementById('myChart');
-    
-    if (window.myPieChart) window.myPieChart.destroy();
+            const ctx = document.getElementById('myChart');
+            
+            if (window.myPieChart) window.myPieChart.destroy();
 
-    window.myPieChart = new Chart(ctx, {
-        type: 'doughnut',
-        data: {
-            labels: ['In Office', 'WFH', 'Site Visit'],
-            datasets: [{
-                data: [office, wfh, site],
-                backgroundColor: ['#2e7d32', '#0288d1', '#fbc02d'],
-                borderWidth: 0
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false, // Fixes sizing issues
-            plugins: {
-                legend: { position: 'bottom' }
-            }
+            window.myPieChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['In Office', 'WFH', 'Site Visit'],
+                    datasets: [{
+                        data: [office, wfh, site],
+                        backgroundColor: ['#2e7d32', '#0288d1', '#fbc02d'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false, // Fixes sizing issues
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
         }
-    });
-}
+
         // ============================================================
         // 6. EXPORT TO CSV
         // ============================================================
@@ -380,4 +411,3 @@ function updateChart(data) {
     </script>
 </body>
 </html>
-
