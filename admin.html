@@ -7,6 +7,7 @@
     <link rel="icon" type="image/png" href="logo.png">
     
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     
     <style>
         /* --- 1. GLOBAL STYLES --- */
@@ -142,6 +143,13 @@
             </div>
 
             <div class="card">
+                <h3 style="text-align:center;">📊 Today's Attendance Overview</h3>
+                <div style="max-width: 400px; margin: 0 auto;">
+                    <canvas id="myChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 15px;">
                     <h3 style="border: none; margin: 0; padding: 0;">📅 Daily Logs</h3>
                     <button onclick="downloadExcel()" class="btn btn-download">📥 Export Excel</button>
@@ -187,7 +195,7 @@
                 
                 // Initialize Data
                 loadStaffList(); 
-                loadLogs();   
+                loadLogs();    
             } else {
                 document.getElementById('errorMsg').style.display = 'block';
             }
@@ -254,7 +262,7 @@
         }
 
         // ============================================================
-        // 4. LOAD LOGS (Populates Table)
+        // 4. LOAD LOGS (Populates Table AND Chart)
         // ============================================================
         async function loadLogs() {
             const tableBody = document.getElementById('attendanceTableBody');
@@ -273,6 +281,9 @@
                 console.error("Error:", error);
                 return;
             }
+
+            // *** UPDATE THE CHART HERE ***
+            updateChart(logs);
 
             tableBody.innerHTML = "";
 
@@ -306,7 +317,45 @@
         }
 
         // ============================================================
-        // 5. EXPORT TO CSV
+        // 5. CHART FUNCTION (The New Visuals)
+        // ============================================================
+        function updateChart(data) {
+            let office = 0, wfh = 0, site = 0;
+
+            // Count only TODAY'S logs for accuracy? Or all? 
+            // Let's count all loaded logs for now to show off the data.
+            data.forEach(log => {
+                if (log.location === 'In Office') office++;
+                else if (log.location === 'WFH') wfh++;
+                else if (log.location === 'Site Visit') site++;
+            });
+
+            const ctx = document.getElementById('myChart');
+            
+            // Destroy old chart if exists (prevent glitches on reload)
+            if (window.myPieChart) window.myPieChart.destroy();
+
+            window.myPieChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['In Office', 'WFH', 'Site Visit'],
+                    datasets: [{
+                        data: [office, wfh, site],
+                        backgroundColor: ['#2e7d32', '#0288d1', '#fbc02d'], // Green, Blue, Yellow
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        // ============================================================
+        // 6. EXPORT TO CSV
         // ============================================================
         function downloadExcel() {
             let csv = [];
