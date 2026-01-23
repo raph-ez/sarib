@@ -88,16 +88,16 @@
             border: 1px solid #ddd; 
             color: #555;
             width: 42px; height: 42px; 
-            border-radius: 50%; /* Makes it a perfect circle */
+            border-radius: 50%; 
             cursor: pointer; 
             display: flex; align-items: center; justify-content: center;
-            transition: all 0.4s ease; /* Smooth spin animation */
+            transition: all 0.4s ease; 
         }
 
         .btn-refresh:hover { 
             background: #f1f8e9; 
             color: #2e7d32; 
-            transform: rotate(360deg); /* The Spin Effect */
+            transform: rotate(360deg); 
             border-color: #2e7d32;
         }
 
@@ -180,7 +180,6 @@
                                 <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
                             </svg>
                         </button>
-
                         <button onclick="downloadExcel()" class="btn btn-download">📥 Export Excel</button>
                     </div>
                 </div>
@@ -194,7 +193,7 @@
                                 <th>Status</th>
                                 <th>Location</th>
                                 <th>Details / Task</th>
-                            </tr>
+                                <th>Actions</th> </tr>
                         </thead>
                         <tbody id="attendanceTableBody"></tbody>
                     </table>
@@ -222,8 +221,6 @@
             if (pass === "admin123") { 
                 document.getElementById('loginScreen').style.display = 'none';
                 document.getElementById('dashboard').style.display = 'block';
-                
-                // Initialize Data
                 loadStaffList(); 
                 loadLogs();    
             } else {
@@ -231,7 +228,6 @@
             }
         }
 
-        // Enter Key Support
         document.getElementById("adminPass").addEventListener("keypress", function(event) {
             if (event.key === "Enter") checkLogin();
         });
@@ -242,7 +238,6 @@
         async function loadStaffList() {
             const list = document.getElementById('staffList');
             list.innerHTML = "Loading...";
-
             const { data, error } = await db.from('staff_directory').select('*');
 
             if (data) {
@@ -250,7 +245,6 @@
                 data.forEach(person => {
                     const div = document.createElement('div');
                     div.style = "background: #e8f5e9; padding: 8px 15px; border-radius: 20px; border: 1px solid #c8e6c9; display: flex; align-items: center; gap: 10px; font-size: 0.9rem;";
-                    
                     div.innerHTML = `
                         <strong>${person.full_name}</strong> 
                         <span style="color:#666; font-size:0.85em">(${person.position})</span>
@@ -273,9 +267,8 @@
 
             const { error } = await db.from('staff_directory').insert([{ staff_id: id, full_name: name, position: pos }]);
 
-            if (error) {
-                alert("❌ Error: " + error.message);
-            } else {
+            if (error) alert("❌ Error: " + error.message);
+            else {
                 alert("✅ Staff Added!");
                 document.getElementById('newStaffId').value = "";
                 document.getElementById('newStaffName').value = "";
@@ -296,74 +289,55 @@
         // ============================================================
         async function loadLogs() {
             const tableBody = document.getElementById('attendanceTableBody');
-            tableBody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Loading...</td></tr>';
+            tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Loading...</td></tr>';
 
-            // 1. Fetch Staff (to map ID -> Name)
             const { data: staffData } = await db.from('staff_directory').select('*');
-            
-            // 2. Fetch Logs
-            const { data: logs, error } = await db
-                .from('attendance_logs')
-                .select('*')
-                .order('created_at', { ascending: false });
+            const { data: logs, error } = await db.from('attendance_logs').select('*').order('created_at', { ascending: false });
 
-            if (error) {
-                console.error("Error:", error);
-                return;
-            }
+            if (error) { console.error("Error:", error); return; }
 
-            // *** UPDATE THE CHART HERE ***
             updateChart(logs);
-
             tableBody.innerHTML = "";
 
             logs.forEach(log => {
-                // Find Name
                 const person = staffData ? staffData.find(s => s.staff_id === log.staff_id) : null;
                 const displayName = person ? person.full_name : log.staff_id;
-
-                // Format Time
                 const dateObj = new Date(log.created_at);
                 const timeStr = dateObj.toLocaleTimeString(); 
                 const dateStr = dateObj.toLocaleDateString();
-
-                // Style Logic
                 const statusClass = log.type.includes('In') ? 'in' : 'out';
                 const details = log.intern_task ? `📝 ${log.intern_task}` : (log.remarks || "-");
 
                 const row = document.createElement('tr');
                 row.innerHTML = `
-                    <td>
-                        <strong>${timeStr}</strong><br>
-                        <span style="font-size:0.8em; color:#666">${dateStr}</span>
-                    </td>
+                    <td><strong>${timeStr}</strong><br><span style="font-size:0.8em; color:#666">${dateStr}</span></td>
                     <td><strong>${displayName}</strong></td>
                     <td><span class="tag ${statusClass}">${log.type}</span></td>
                     <td>${log.location}</td>
                     <td>${details}</td>
+                    <td style="text-align: right;">
+                        <button onclick="deleteLog(${log.id})" style="background: white; border: 1px solid #ffcdd2; color: #d32f2f; border-radius: 4px; padding: 5px 10px; cursor: pointer; transition: 0.2s;" onmouseover="this.style.background='#ffebee'" onmouseout="this.style.background='white'" title="Delete Log">
+                            🗑️
+                        </button>
+                    </td>
                 `;
                 tableBody.appendChild(row);
             });
         }
 
         // ============================================================
-        // 5. CHART FUNCTION (Fixed for Hyphens)
+        // 5. CHART FUNCTION
         // ============================================================
         function updateChart(data) {
             let office = 0, wfh = 0, site = 0;
-
             data.forEach(log => {
-                // We trim spaces and lowercase it to match perfectly
                 const loc = log.location ? log.location.trim() : "";
-                
-                // Check for both "In Office" AND "In-Office" just in case
                 if (loc === 'In Office' || loc === 'In-Office') office++;
                 else if (loc === 'WFH') wfh++;
                 else if (loc === 'Site Visit') site++;
             });
 
             const ctx = document.getElementById('myChart');
-            
             if (window.myPieChart) window.myPieChart.destroy();
 
             window.myPieChart = new Chart(ctx, {
@@ -378,10 +352,8 @@
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false, // Fixes sizing issues
-                    plugins: {
-                        legend: { position: 'bottom' }
-                    }
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } }
                 }
             });
         }
@@ -392,14 +364,13 @@
         function downloadExcel() {
             let csv = [];
             let rows = document.querySelectorAll("table tr");
-            
             for (let i = 0; i < rows.length; i++) {
                 let row = [], cols = rows[i].querySelectorAll("td, th");
-                for (let j = 0; j < cols.length; j++) 
-                    row.push('"' + cols[j].innerText.replace(/\n/g, " ") + '"'); // Clean up newlines
+                // Don't include the last column (Actions/Trash) in the Excel file
+                for (let j = 0; j < cols.length - 1; j++) 
+                    row.push('"' + cols[j].innerText.replace(/\n/g, " ") + '"'); 
                 csv.push(row.join(","));        
             }
-
             let csvFile = new Blob([csv.join("\n")], {type: "text/csv"});
             let downloadLink = document.createElement("a");
             downloadLink.download = "SARIB_Attendance_Report.csv";
@@ -407,6 +378,18 @@
             downloadLink.style.display = "none";
             document.body.appendChild(downloadLink);
             downloadLink.click();
+        }
+
+        // ============================================================
+        // 7. NEW: DELETE LOG FUNCTION
+        // ============================================================
+        async function deleteLog(logId) {
+            if (!confirm("⚠️ Are you sure you want to PERMANENTLY delete this log?")) return;
+            
+            const { error } = await db.from('attendance_logs').delete().eq('id', logId);
+            
+            if (error) alert("❌ Error: " + error.message);
+            else loadLogs(); // Refresh table to show it's gone
         }
     </script>
 </body>
